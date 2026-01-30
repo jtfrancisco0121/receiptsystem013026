@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import invoiceService from '../../services/invoiceService';
 import type { Invoice, InvoiceItem } from '../../services/invoiceService';
 import productService, { type Product } from '../../services/productService';
@@ -10,15 +10,19 @@ export default function InvoiceCreator() {
     const { id } = useParams();
     const isEdit = !!id;
 
+    const [customers, setCustomers] = useState<any[]>([]);
+    const [customerSearch, setCustomerSearch] = useState('');
     const [templates, setTemplates] = useState<Template[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
 
     const [invoiceData, setInvoiceData] = useState<Partial<Invoice>>({
         customer_name: '',
         customer_email: '',
         customer_address: '',
+        customer_link: undefined,
         template: undefined,
         tax_rate: 12, // Default 12% PH VAT
         status: 'DRAFT',
@@ -36,12 +40,14 @@ export default function InvoiceCreator() {
     const loadInitialData = async () => {
         setLoading(true);
         try {
-            const [templatesData, productsData] = await Promise.all([
+            const [templatesData, productsData, customersData] = await Promise.all([
                 templateService.listTemplates(),
                 productService.listProducts({ is_active: true }),
+                import('../../services/crmService').then(m => m.default.listCustomers())
             ]);
             setTemplates(templatesData);
             setProducts(productsData);
+            setCustomers(customersData);
 
             if (isEdit && id) {
                 const invoice = await invoiceService.getInvoice(Number(id));
@@ -53,6 +59,24 @@ export default function InvoiceCreator() {
             setLoading(false);
         }
     };
+
+    const handleSelectCustomer = (c: any) => {
+        setInvoiceData({
+            ...invoiceData,
+            customer_link: c.id,
+            customer_name: c.name,
+            customer_email: c.email || '',
+            customer_address: c.address || '',
+        });
+        setCustomerSearch(c.name);
+        setShowCustomerDropdown(false);
+    };
+
+    const filteredCustomers = customerSearch.length > 0
+        ? customers.filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()))
+        : customers;
+
+    // ... (existing helper methods: handleSearchProducts, addItem, removeItem, updateItem) ...
 
     const handleSearchProducts = (query: string) => {
         setSearchQuery(query);
@@ -149,9 +173,42 @@ export default function InvoiceCreator() {
                 {/* Left Column: Customer & Settings */}
                 <div className="lg:col-span-1 space-y-6">
                     <div className="bg-white p-6 rounded-lg shadow space-y-4">
-                        <h2 className="font-semibold border-b pb-2 text-gray-700">Customer Details</h2>
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Customer Name *</label>
+                        <div className="flex justify-between items-center border-b pb-2">
+                            <h2 className="font-semibold text-gray-700">Customer Details</h2>
+                            <Link to="/customers/new" className="text-xs text-blue-600 hover:underline">New Customer</Link>
+                        </div>
+
+                        <div className="relative">
+                            <label className="block text-sm font-medium mb-1">Select Customer</label>
+                            <input
+                                type="text"
+                                className="w-full border rounded px-3 py-2 bg-blue-50/50"
+                                placeholder="🔍 Search existing customers..."
+                                value={customerSearch}
+                                onChange={e => {
+                                    setCustomerSearch(e.target.value);
+                                    setShowCustomerDropdown(true);
+                                }}
+                                onFocus={() => setShowCustomerDropdown(true)}
+                            />
+                            {showCustomerDropdown && filteredCustomers.length > 0 && (
+                                <div className="absolute z-20 w-full bg-white border shadow-xl rounded-b-lg mt-0 max-h-48 overflow-y-auto">
+                                    {filteredCustomers.map(c => (
+                                        <div
+                                            key={c.id}
+                                            className="p-3 hover:bg-blue-50 cursor-pointer border-b last:border-0"
+                                            onClick={() => handleSelectCustomer(c)}
+                                        >
+                                            <div className="font-bold text-sm">{c.name}</div>
+                                            <div className="text-[10px] text-gray-400">{c.email || 'No email'}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="pt-2">
+                            <label className="block text-sm font-medium mb-1">Display Name *</label>
                             <input
                                 required
                                 type="text"

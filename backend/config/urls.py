@@ -22,4 +22,5 @@ urlpatterns = [
     path('api/', include('templates.urls')),
     path('api/', include('products.urls')),
     path('api/invoices/', include('invoices.urls')),
+    path('api/crm/', include('crm.urls')),
 ]

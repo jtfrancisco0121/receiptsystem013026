@@ -12,10 +12,22 @@ export interface InvoiceItem {
     total_price?: string;
 }
 
+export interface PaymentRecord {
+    id?: number;
+    amount: string | number;
+    payment_method: string;
+    date: string;
+    reference_number?: string;
+    notes?: string;
+    created_by_username?: string;
+}
+
 export interface Invoice {
     id?: number;
     invoice_number?: string;
     date: string;
+    customer_link?: number;
+    customer_name_display?: string;
     customer_name: string;
     customer_email?: string;
     customer_address?: string;
@@ -25,11 +37,14 @@ export interface Invoice {
     tax_rate: string | number;
     tax_amount?: string;
     total_amount?: string;
+    amount_paid?: string;
+    payment_status: 'UNPAID' | 'PARTIAL' | 'PAID';
     notes?: string;
     status: 'DRAFT' | 'FINAL' | 'CANCELLED';
     created_by?: number;
     created_by_username?: string;
     items: InvoiceItem[];
+    payments?: PaymentRecord[];
     created_at?: string;
 }
 
@@ -55,7 +70,7 @@ class InvoiceService {
         return response.data;
     }
 
-    async createInvoice(invoice: Omit<Invoice, 'id' | 'invoice_number' | 'subtotal' | 'tax_amount' | 'total_amount' | 'created_at'>): Promise<Invoice> {
+    async createInvoice(invoice: Omit<Invoice, 'id' | 'invoice_number' | 'subtotal' | 'tax_amount' | 'total_amount' | 'created_at' | 'amount_paid' | 'payment_status'>): Promise<Invoice> {
         const response = await axios.post(`${API_BASE_URL}/`, invoice, {
             headers: this.getHeaders(),
         });
@@ -71,6 +86,20 @@ class InvoiceService {
 
     async finalizeInvoice(id: number): Promise<{ status: string }> {
         const response = await axios.post(`${API_BASE_URL}/${id}/finalize/`, {}, {
+            headers: this.getHeaders(),
+        });
+        return response.data;
+    }
+
+    async recordPayment(id: number, payment: { amount: number | string; payment_method?: string; reference_number?: string; notes?: string }): Promise<PaymentRecord> {
+        const response = await axios.post(`${API_BASE_URL}/${id}/add_payment/`, payment, {
+            headers: this.getHeaders(),
+        });
+        return response.data;
+    }
+
+    async getStats(): Promise<any> {
+        const response = await axios.get(`${API_BASE_URL}/stats/`, {
             headers: this.getHeaders(),
         });
         return response.data;

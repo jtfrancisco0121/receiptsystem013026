@@ -2,16 +2,23 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import invoiceService from '../../services/invoiceService';
 import type { Invoice } from '../../services/invoiceService';
+import templateService from '../../services/templateService';
+import type { Template } from '../../services/templateService';
 
 export default function InvoiceDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
     const [invoice, setInvoice] = useState<Invoice | null>(null);
+    const [templates, setTemplates] = useState<Template[]>([]);
     const [loading, setLoading] = useState(true);
     const [finalizing, setFinalizing] = useState(false);
+    const [showTemplatePicker, setShowTemplatePicker] = useState(false);
 
     useEffect(() => {
-        if (id) loadInvoice();
+        if (id) {
+            loadInvoice();
+            loadTemplates();
+        }
     }, [id]);
 
     const loadInvoice = async () => {
@@ -23,6 +30,31 @@ export default function InvoiceDetail() {
             console.error('Failed to load invoice:', error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const loadTemplates = async () => {
+        try {
+            const data = await templateService.listTemplates();
+            setTemplates(data);
+        } catch (error) {
+            console.error('Failed to load templates:', error);
+        }
+    };
+
+    const handlePrintClick = () => {
+        if (templates.length === 0) {
+            alert('Please create at least one template first in the Template Editor.');
+            navigate('/templates/new');
+            return;
+        }
+
+        if (invoice?.template) {
+            navigate(`/invoices/${id}/print/${invoice.template}`);
+        } else if (templates.length === 1) {
+            navigate(`/invoices/${id}/print/${templates[0].id}`);
+        } else {
+            setShowTemplatePicker(true);
         }
     };
 
@@ -64,9 +96,41 @@ export default function InvoiceDetail() {
                             </button>
                         </>
                     )}
-                    <button className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">Print / PDF</button>
+                    <button
+                        onClick={handlePrintClick}
+                        className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700"
+                    >
+                        Print / PDF
+                    </button>
                 </div>
             </div>
+
+            {/* Template Picker Modal */}
+            {showTemplatePicker && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                    <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full">
+                        <h2 className="text-xl font-bold mb-4">Select Template</h2>
+                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                            {templates.map(t => (
+                                <button
+                                    key={t.id}
+                                    onClick={() => navigate(`/invoices/${id}/print/${t.id}`)}
+                                    className="w-full text-left p-3 hover:bg-blue-50 border rounded transition-colors"
+                                >
+                                    <div className="font-bold">{t.name}</div>
+                                    <div className="text-sm text-gray-500">{t.description}</div>
+                                </button>
+                            ))}
+                        </div>
+                        <button
+                            onClick={() => setShowTemplatePicker(false)}
+                            className="mt-4 w-full text-center py-2 text-gray-500 hover:text-gray-700 font-medium"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            )}
 
             <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200">
                 {/* Invoice Header Details */}

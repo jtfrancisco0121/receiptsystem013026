@@ -169,6 +169,30 @@ export default function CanvasEditor() {
                     >
                         {`{Invoice.Total}`}
                     </button>
+                    <button
+                        onClick={() => addElement('variable', 'Invoice.Subtotal')}
+                        className="w-full p-2 bg-blue-50 border border-blue-100 rounded text-left hover:bg-blue-100 text-blue-800 text-sm"
+                    >
+                        {`{Invoice.Subtotal}`}
+                    </button>
+                    <button
+                        onClick={() => addElement('variable', 'Invoice.Tax')}
+                        className="w-full p-2 bg-blue-50 border border-blue-100 rounded text-left hover:bg-blue-100 text-blue-800 text-sm"
+                    >
+                        {`{Invoice.Tax}`}
+                    </button>
+                    <button
+                        onClick={() => addElement('variable', 'Invoice.ItemsTable')}
+                        className="w-full p-2 bg-blue-50 border border-blue-100 rounded text-left hover:bg-blue-100 text-blue-800 text-sm"
+                    >
+                        {`{Invoice.ItemsTable}`}
+                    </button>
+                    <button
+                        onClick={() => addElement('variable', 'Invoice.Notes')}
+                        className="w-full p-2 bg-blue-50 border border-blue-100 rounded text-left hover:bg-blue-100 text-blue-800 text-sm"
+                    >
+                        {`{Invoice.Notes}`}
+                    </button>
                 </div>
 
                 {selectedId && (

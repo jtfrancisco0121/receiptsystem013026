@@ -8,6 +8,7 @@ export default function MainLayout() {
                 <nav className="space-x-4">
                     <Link to="/" className="text-gray-600 hover:text-blue-600">Dashboard</Link>
                     <Link to="/products" className="text-gray-600 hover:text-blue-600">Products</Link>
+                    <Link to="/customers" className="text-gray-600 hover:text-blue-600">Customers</Link>
                     <Link to="/invoices" className="text-gray-600 hover:text-blue-600">Invoices</Link>
                     <Link to="/templates/new" className="text-blue-600 font-medium">New Template</Link>
                 </nav>

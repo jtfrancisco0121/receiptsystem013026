@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'templates',
     'products',
     'invoices',
+    'crm',
 ]
 
 MIDDLEWARE = [

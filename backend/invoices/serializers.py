@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Invoice, InvoiceItem
+from .models import Invoice, InvoiceItem, PaymentLog
 from products.serializers import ProductSerializer
 
 class InvoiceItemSerializer(serializers.ModelSerializer):
@@ -10,20 +10,34 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
         fields = ['id', 'product', 'product_name', 'description', 'quantity', 'unit_price', 'total_price']
         read_only_fields = ['total_price']
 
+class PaymentLogSerializer(serializers.ModelSerializer):
+    created_by_username = serializers.ReadOnlyField(source='created_by.username')
+    
+    class Meta:
+        model = PaymentLog
+        fields = ['id', 'amount', 'payment_method', 'date', 'reference_number', 'notes', 'created_by_username', 'created_at']
+
 class InvoiceSerializer(serializers.ModelSerializer):
     items = InvoiceItemSerializer(many=True)
+    payments = PaymentLogSerializer(many=True, read_only=True)
     created_by_username = serializers.ReadOnlyField(source='created_by.username')
     template_name = serializers.ReadOnlyField(source='template.name')
+    customer_name_display = serializers.ReadOnlyField(source='customer_link.name')
 
     class Meta:
         model = Invoice
         fields = [
-            'id', 'invoice_number', 'date', 'customer_name', 'customer_email', 
-            'customer_address', 'template', 'template_name', 'subtotal', 
-            'tax_rate', 'tax_amount', 'total_amount', 'notes', 'status', 
-            'created_by', 'created_by_username', 'items', 'created_at'
+            'id', 'invoice_number', 'date', 'customer_link', 'customer_name_display',
+            'customer_name', 'customer_email', 'customer_address', 
+            'template', 'template_name', 'subtotal', 
+            'tax_rate', 'tax_amount', 'total_amount', 
+            'amount_paid', 'payment_status', 'notes', 'status', 
+            'created_by', 'created_by_username', 'items', 'payments', 'created_at'
         ]
-        read_only_fields = ['invoice_number', 'subtotal', 'tax_amount', 'total_amount', 'created_by']
+        read_only_fields = [
+            'invoice_number', 'subtotal', 'tax_amount', 'total_amount', 
+            'amount_paid', 'payment_status', 'created_by'
+        ]
 
     def create(self, validated_data):
         items_data = validated_data.pop('items')

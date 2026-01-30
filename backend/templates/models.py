@@ -13,6 +13,10 @@ class Template(models.Model):
         help_text="JSON representation of canvas elements and layout"
     )
     
+    page_width = models.IntegerField(default=794)  # Default A4 width at 96 DPI
+    page_height = models.IntegerField(default=1123) # Default A4 height
+    font_family = models.CharField(max_length=100, default='sans-serif')
+    
     # Metadata
     created_by = models.ForeignKey(
         User, 
